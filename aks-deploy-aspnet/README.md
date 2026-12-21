@@ -29,36 +29,7 @@ aks-deploy-aspnet/
 | `POST /api/admin/unhealthy` · `unready` · `reset` | Giả lập sự cố để xem probe phản ứng (chỉ để học) |
 
 ---
-
-## Phần A — Chạy ở máy bạn (không tốn tiền)
-
-Cần: .NET SDK 10.
-
-```powershell
-cd src\AksDemo.Api
-dotnet run --urls http://localhost:5080
-```
-Mở `http://localhost:5080/` hoặc dùng `curl.exe` (trong PowerShell, `curl` là bí danh của `Invoke-WebRequest`, nên dùng `curl.exe` hoặc `Invoke-RestMethod`). Thử thay đổi cấu hình bằng biến môi trường, đúng cách k8s làm:
-```powershell
-$env:App__Greeting = "Xin chào từ biến môi trường"
-$env:App__ApiKey   = "bi-mat-123"
-dotnet run --urls http://localhost:5080
-curl.exe http://localhost:5080/api/config
-```
-
-**Chạy bằng Docker** (cần bật Docker Desktop):
-```powershell
-docker build -t aks-aspnet:1.0.0 --build-arg APP_VERSION=1.0.0 src\AksDemo.Api
-docker run --rm -p 8080:8080 -e App__Greeting="Từ Docker" aks-aspnet:1.0.0
-```
-> Mình đã build và chạy thử bằng `dotnet`; phần `docker build` chưa được chạy thử vì Docker Desktop lúc đó đang tắt.
-
----
-
-## Phần B — Triển khai lên AKS (có tốn tiền)
-
-> ⚠️ **Chi phí**: 2 node VM + Load Balancer IP + ACR tính phí theo giờ. Học xong **phải** chạy `cleanup.ps1`. Đặt cảnh báo ngân sách (Cost Management) trước khi bắt đầu.
-
+ Triển khai lên AKS (có tốn tiền)
 Yêu cầu: `az` (đã `az login`, chọn đúng subscription), `kubectl`.
 
 ### Cách nhanh
@@ -69,37 +40,7 @@ az account set --subscription "<tên hoặc id subscription>"
 ```
 `AcrName` phải duy nhất toàn cầu, chỉ chữ thường và số. Nếu báo SKU VM không có ở region, thêm `-NodeVmSize Standard_D2s_v6` hoặc đổi `-Location`.
 
-### Cách học — gõ tay từng bước (nên làm ít nhất một lần)
-```powershell
-$RG="rg-aks-aspnet"; $LOC="southeastasia"; $ACR="acraksaspnet12345"; $AKS="aks-aspnet"
-
-az group create -n $RG -l $LOC
-az acr create -g $RG -n $ACR --sku Basic
-az aks create -g $RG -n $AKS --node-count 2 --node-vm-size Standard_D2s_v5 --attach-acr $ACR --generate-ssh-keys
-az acr build -r $ACR -t aks-aspnet:1.0.0 --build-arg APP_VERSION=1.0.0 src\AksDemo.Api
-az aks get-credentials -g $RG -n $AKS
-
-kubectl apply -f k8s\namespace.yaml
-kubectl apply -f k8s\configmap.yaml
-kubectl create secret generic aks-aspnet-secret -n aks-demo --from-literal=App__ApiKey=mat-khau-that
-# deployment.yaml có 2 chỗ cần thay: ACR_LOGIN_SERVER và IMAGE_TAG
-(Get-Content k8s\deployment.yaml -Raw) -replace "ACR_LOGIN_SERVER","$ACR.azurecr.io" -replace "IMAGE_TAG","1.0.0" | kubectl apply -f -
-kubectl apply -f k8s\service.yaml
-kubectl apply -f k8s\hpa.yaml
-
-kubectl get pods,svc,hpa -n aks-demo
-kubectl get svc aks-aspnet -n aks-demo --watch     # chờ EXTERNAL-IP
-```
-Hiểu `--attach-acr`: cấp quyền **AcrPull** cho danh tính kubelet của cluster để node kéo được image từ ACR (không cần imagePullSecret).
-
-### Dọn dẹp
-```powershell
-.\scripts\cleanup.ps1            # hỏi xác nhận rồi xoá cả resource group
-```
-
----
-
-## Phần C — Bài thực hành (làm theo thứ tự)
+Bài thực hành 
 
 Đặt `IP` = EXTERNAL-IP của service. Các lệnh `kubectl` thêm `-n aks-demo` (hoặc `kubectl config set-context --current --namespace aks-demo`).
 
