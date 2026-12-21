@@ -1,6 +1,5 @@
 # AKS + ASP.NET — project học Kubernetes trên Azure
 
-Một API ASP.NET (.NET 10, Minimal API) rất nhỏ, **mỗi endpoint minh hoạ một khái niệm Kubernetes**. Mục tiêu không phải viết code C#, mà là hiểu cách một ứng dụng chạy, cấu hình, mở rộng, cập nhật và gặp sự cố trên AKS.
 
 ```
 aks-deploy-aspnet/
