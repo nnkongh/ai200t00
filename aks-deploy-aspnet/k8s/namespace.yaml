@@ -1,0 +1,4 @@
+apiVersion: v1
+kind: Namespace  # Namespace: ranh giới logic để nhóm và cô lập tài nguyên
+metadata:
+  name: aks-demo

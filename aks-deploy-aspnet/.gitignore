@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+# Không bao giờ commit secret thật
+k8s/secret.yaml
+*.env

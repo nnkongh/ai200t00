@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment  # Deployment: quản lý nhiều bản sao (replica) của pod + rolling update + rollback
+metadata:
+  name: aks-aspnet
+  namespace: aks-demo
+  labels:
+    app: aks-aspnet
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5  # số phiên bản cũ giữ lại để rollback
+  selector:
+    matchLabels:
+      app: aks-aspnet  # Deployment quản lý các pod có nhãn này
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1         # cho phép tạo thêm tối đa 1 pod mới trong lúc cập nhật
+      maxUnavailable: 0   # không bao giờ để thiếu pod -> không gián đoạn dịch vụ
+  template:
+    metadata:
+      labels:
+        app: aks-aspnet
+    spec:
+      terminationGracePeriodSeconds: 30  # thời gian chờ app tắt êm sau SIGTERM
+      containers:
+      - name: api
+        # Hai giá trị sau do scripts/deploy.ps1 thay thế khi triển khai
+        image: ACR_LOGIN_SERVER/aks-aspnet:IMAGE_TAG
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+
+        # Lấy toàn bộ khoá của ConfigMap/Secret làm biến môi trường
+        envFrom:
+        - configMapRef:
+            name: aks-aspnet-config
+        - secretRef:
+            name: aks-aspnet-secret
+            optional: true  # chưa tạo Secret thì pod vẫn chạy
+
+        # Downward API: pod tự biết thông tin về chính nó
+        env:
+        - name: POD_NAMESPACE
+          valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+        - name: POD_IP
+          valueFrom: { fieldRef: { fieldPath: status.podIP } }
+        - name: NODE_NAME
+          valueFrom: { fieldRef: { fieldPath: spec.nodeName } }
+
+        # Liveness: fail liên tục -> kubelet RESTART container
+        livenessProbe:
+          httpGet: { path: /healthz, port: http }
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+        # Readiness: fail -> pod bị RÚT khỏi Service (không restart)
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+
+        # requests: scheduler dựa vào để chọn node + là mốc tính % cho HPA
+        # limits: mức trần; vượt RAM -> OOMKilled, vượt CPU -> bị bóp (throttle)
+        resources:
+          requests: { cpu: 100m, memory: 128Mi }
+          limits:   { cpu: 500m, memory: 256Mi }
+
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]

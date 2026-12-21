@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap  # ConfigMap: cấu hình KHÔNG nhạy cảm, tách khỏi image
+metadata:
+  name: aks-aspnet-config
+  namespace: aks-demo
+data:
+  # Tên biến theo quy ước ASP.NET Core: "__" tương ứng dấu ":" -> khoá App:Greeting
+  App__Greeting: "Xin chào từ ConfigMap!"
+  App__Environment: "learning"

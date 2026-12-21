@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service  # Service: địa chỉ ổn định + cân bằng tải tới các pod
+metadata:
+  name: aks-aspnet
+  namespace: aks-demo
+spec:
+  type: LoadBalancer  # AKS tạo Azure Load Balancer + IP công khai (có phát sinh phí)
+  selector:
+    app: aks-aspnet   # chuyển traffic tới pod có nhãn này (và đang Ready)
+  ports:
+  - name: http
+    port: 80          # cổng bên ngoài
+    targetPort: http  # cổng container (tên "http" = 8080 khai báo ở deployment)
+
+
+
+
+
+
