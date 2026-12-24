@@ -6,7 +6,7 @@ Repo lưu code và ghi chú khi mình học AI-200 trên Azure.
 
 | Lab | Nội dung | Trạng thái |
 |---|---|---|
-| [aks-deploy-aspnet](./aks-deploy-aspnet) | Deploy ASP.NET lên AKS với ACR | Đã làm |
+| [aks-deploy-aspnet](./aks-lab/aks-deploy-aspnet) | Deploy ASP.NET lên AKS với ACR | Đã làm |
 | [container-apps](./container-apps) | ASP.NET Minimal API trên Azure Container Apps | Đang làm |
 
 ## Công nghệ
